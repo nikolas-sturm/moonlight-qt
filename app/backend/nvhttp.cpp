@@ -17,12 +17,23 @@
 #define LAUNCH_TIMEOUT_MS 120000
 #define RESUME_TIMEOUT_MS 30000
 #define QUIT_TIMEOUT_MS 30000
+#define SUNSHINE_OUTPUT_ENV "SUNSHINE_OUTPUT"
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 #define XML_NAME_EQUALS(x, y) ((x) == (y))
 #else
 #define XML_NAME_EQUALS(x, y) ((x) == (u##y))
 #endif
+
+static QString getSunshineOutputQueryParameter()
+{
+    QString outputName = QString::fromLocal8Bit(qgetenv(SUNSHINE_OUTPUT_ENV));
+    if (outputName.isEmpty()) {
+        return "";
+    }
+
+    return "&sunshineOutput=" + QString::fromUtf8(QUrl::toPercentEncoding(outputName));
+}
 
 NvHTTP::NvHTTP(NvAddress address, uint16_t httpsPort, QSslCertificate serverCert, bool useTrueUid, QNetworkAccessManager* nam) :
     m_Nam(nam ? nam : new QNetworkAccessManager(this)),
@@ -212,6 +223,8 @@ NvHTTP::startApp(QString verb,
     memcpy(&riKeyId, streamConfig->remoteInputAesIv, sizeof(riKeyId));
     riKeyId = qFromBigEndian(riKeyId);
 
+    QString sunshineOutputParameter = isGfe ? "" : getSunshineOutputQueryParameter();
+
     QString response =
             openConnectionToString(m_BaseUrlHttps,
                                    verb,
@@ -234,6 +247,7 @@ NvHTTP::startApp(QString verb,
                                    "&remoteControllersBitmap="+QString::number(gamepadMask)+
                                    "&gcmap="+QString::number(gamepadMask)+
                                    "&gcpersist="+QString::number(persistGameControllersOnDisconnect ? 1 : 0)+
+                                   sunshineOutputParameter+
                                    LiGetLaunchUrlQueryParameters(),
                                    LAUNCH_TIMEOUT_MS);
 
